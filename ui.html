@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Stitch Design</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #09090b;
+  --surface: #111113;
+  --surface-raised: #18181b;
+  --border: #27272a;
+  --border-hover: #3f3f46;
+  --text: #fafafa;
+  --text-2: #a1a1aa;
+  --text-3: #52525b;
+  --green: #22c55e;
+  --red: #ef4444;
+  --radius: 8px;
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 580px;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-icon {
+  width: 20px; height: 20px;
+  background: var(--text);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-name { font-size: 13px; font-weight: 600; letter-spacing: -0.2px; }
+
+/* ── Body ── */
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: none;
+}
+.body::-webkit-scrollbar { display: none; }
+
+/* ── Label ── */
+.lbl {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+
+/* ── Canvas picker ── */
+.canvas-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 6px;
+}
+.cv-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 6px 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.12s, background 0.12s;
+  outline: none;
+  position: relative;
+}
+.cv-btn:hover { border-color: var(--border-hover); background: var(--surface-raised); }
+.cv-btn.active { border-color: #71717a; background: var(--surface-raised); }
+.cv-btn.active .cv-name { color: var(--text); }
+.cv-icon {
+  display: block;
+  margin: 0 auto 6px;
+  border: 1.5px solid var(--border-hover);
+  background: var(--surface-raised);
+  border-radius: 2px;
+}
+.cv-btn.active .cv-icon { border-color: #71717a; }
+.cv-name { font-size: 11px; font-weight: 500; color: var(--text-2); display: block; margin-bottom: 1px; }
+.cv-dim { font-family: 'Geist Mono', monospace; font-size: 9px; color: var(--text-3); }
+.cv-check {
+  display: none;
+  position: absolute;
+  top: 5px; right: 5px;
+  width: 12px; height: 12px;
+  background: var(--text);
+  border-radius: 50%;
+  align-items: center; justify-content: center;
+}
+.cv-btn.active .cv-check { display: flex; }
+
+/* ── Prompt ── */
+.prompt-wrap { position: relative; }
+.prompt-field {
+  width: 100%;
+  min-height: 120px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 12px 32px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: none;
+  outline: none;
+  transition: border-color 0.12s;
+}
+.prompt-field:focus { border-color: #3f3f46; }
+.prompt-field::placeholder { color: var(--text-3); }
+.prompt-foot {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 0 12px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.prompt-hint {
+  font-size: 10.5px;
+  color: var(--text-3);
+  font-family: 'Geist Mono', monospace;
+}
+.char-ct {
+  font-size: 10px;
+  color: var(--text-3);
+  font-family: 'Geist Mono', monospace;
+  transition: color 0.15s;
+}
+.char-ct.warn { color: var(--red); }
+
+/* ── Chips ── */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 3px 11px 4px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.12s;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--border-hover); color: var(--text); background: var(--surface-raised); }
+
+/* ── Progress ── */
+.progress {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.progress.show { display: flex; }
+.p-track {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 4px;
+}
+.p-node { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.p-dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Geist Mono', monospace;
+  font-size: 9px;
+  color: var(--text-3);
+  transition: all 0.25s;
+}
+.p-dot.active {
+  border-color: #71717a;
+  color: var(--text-2);
+  animation: ring 1.4s ease-in-out infinite;
+}
+.p-dot.done { border-color: var(--green); color: var(--green); }
+@keyframes ring {
+  0%,100% { box-shadow: 0 0 0 0 rgba(113,113,122,0); }
+  50% { box-shadow: 0 0 0 4px rgba(113,113,122,0.15); }
+}
+.p-lbl { font-size: 10px; color: var(--text-3); }
+.p-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+  margin: 0 6px;
+  margin-bottom: 15px;
+  transition: background 0.4s;
+}
+.p-line.done { background: var(--green); }
+.p-msg {
+  font-size: 12px;
+  color: var(--text-2);
+  text-align: center;
+  min-height: 16px;
+}
+
+/* ── Footer ── */
+.footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.gen-btn {
+  width: 100%;
+  height: 35px;
+  background: var(--text);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.1px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: opacity 0.12s, transform 0.1s;
+  outline: none;
+}
+.gen-btn:hover:not(:disabled) { opacity: 0.85; }
+.gen-btn:active:not(:disabled) { transform: scale(0.99); }
+.gen-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.spinner {
+  width: 12px; height: 12px;
+  border: 1.5px solid rgba(9,9,11,0.2);
+  border-top-color: var(--bg);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 56px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 13px;
+  font-size: 12px;
+  color: var(--text-2);
+  opacity: 0;
+  transition: opacity 0.18s, transform 0.18s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { color: var(--green); border-color: rgba(34,197,94,0.3); }
+.toast.error { color: var(--red); border-color: rgba(239,68,68,0.3); }
+.t-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink:0; }
+
+/* ── Fade in ── */
+@keyframes up { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+.body > * { animation: up 0.22s ease both; }
+.body > *:nth-child(1) { animation-delay: 0.03s; }
+.body > *:nth-child(2) { animation-delay: 0.08s; }
+.body > *:nth-child(3) { animation-delay: 0.13s; }
+.body > *:nth-child(4) { animation-delay: 0.18s; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <rect x="0.5" y="0.5" width="4" height="4" rx="1" fill="#09090b"/>
+          <rect x="6.5" y="0.5" width="4" height="4" rx="1" fill="#09090b"/>
+          <rect x="0.5" y="6.5" width="4" height="4" rx="1" fill="#09090b"/>
+          <rect x="6.5" y="6.5" width="4" height="4" rx="1" fill="#09090b" opacity="0.35"/>
+        </svg>
+      </div>
+      <span class="brand-name">Stitch Design</span>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Canvas -->
+    <div>
+      <div class="lbl">Canvas size</div>
+      <div class="canvas-grid">
+
+        <button class="cv-btn active" data-w="1440" data-h="900" onclick="selectSize(this)">
+          <span class="cv-icon" style="width:24px;height:15px;"></span>
+          <span class="cv-name">Desktop</span>
+          <span class="cv-dim">1440</span>
+          <span class="cv-check">
+            <svg width="7" height="7" viewBox="0 0 7 7" fill="none">
+              <path d="M1 3.5L2.8 5.5L6 1.5" stroke="#09090b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+        <button class="cv-btn" data-w="390" data-h="844" onclick="selectSize(this)">
+          <span class="cv-icon" style="width:11px;height:18px;border-radius:2px;"></span>
+          <span class="cv-name">Mobile</span>
+          <span class="cv-dim">390</span>
+          <span class="cv-check">
+            <svg width="7" height="7" viewBox="0 0 7 7" fill="none">
+              <path d="M1 3.5L2.8 5.5L6 1.5" stroke="#09090b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+        <button class="cv-btn" data-w="1024" data-h="768" onclick="selectSize(this)">
+          <span class="cv-icon" style="width:19px;height:14px;"></span>
+          <span class="cv-name">Tablet</span>
+          <span class="cv-dim">1024</span>
+          <span class="cv-check">
+            <svg width="7" height="7" viewBox="0 0 7 7" fill="none">
+              <path d="M1 3.5L2.8 5.5L6 1.5" stroke="#09090b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+        <button class="cv-btn" data-w="800" data-h="600" onclick="selectSize(this)">
+          <span class="cv-icon" style="width:17px;height:13px;"></span>
+          <span class="cv-name">Card</span>
+          <span class="cv-dim">800</span>
+          <span class="cv-check">
+            <svg width="7" height="7" viewBox="0 0 7 7" fill="none">
+              <path d="M1 3.5L2.8 5.5L6 1.5" stroke="#09090b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Prompt -->
+    <div>
+      <div class="lbl">Prompt</div>
+      <div class="prompt-wrap">
+        <textarea
+          id="promptInput"
+          class="prompt-field"
+          maxlength="500"
+          placeholder="Describe your design — layout, style, sections, colors…"
+          oninput="updateChar()"
+          onkeydown="handleKey(event)"
+        ></textarea>
+        <div class="prompt-foot">
+          <span class="prompt-hint">⌘↵ to generate</span>
+          <span class="char-ct" id="charCount">0 / 500</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chips -->
+    <div>
+      <div class="lbl">Quick start</div>
+      <div class="chips">
+        <button class="chip" onclick="setPrompt('modern SaaS landing page, dark mode with purple gradient, large bold headline, subtitle text, two CTA buttons, 3 feature cards below with icons and descriptions')">Landing hero</button>
+        <button class="chip" onclick="setPrompt('mobile login screen, dark theme, centered card with app logo, email and password input fields with labels, blue sign in button, forgot password link, sign up link')">Login</button>
+        <button class="chip" onclick="setPrompt('SaaS pricing page dark mode, 3 pricing cards side by side: Free $0, Pro $29/mo (highlighted with accent border), Enterprise custom pricing, each with 5 feature bullets and CTA button')">Pricing</button>
+        <button class="chip" onclick="setPrompt('analytics dashboard dark mode, left sidebar with nav items, top bar with search and avatar, 4 KPI metric cards with numbers and trend arrows, bar chart visualization area, recent transactions table')">Dashboard</button>
+        <button class="chip" onclick="setPrompt('e-commerce product card light mode, product image placeholder with grey background, product title, brand name, price in bold, star rating with count, size selector, add to cart button in accent color')">Product card</button>
+        <button class="chip" onclick="setPrompt('mobile onboarding screen, dark gradient purple background, large centered illustration area, welcome headline, subtitle description, primary next button, skip link, progress indicator dots at bottom')">Onboarding</button>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress" id="progress">
+      <div class="p-track">
+        <div class="p-node">
+          <div class="p-dot" id="d1">1</div>
+          <span class="p-lbl">Prompt</span>
+        </div>
+        <div class="p-line" id="l1"></div>
+        <div class="p-node">
+          <div class="p-dot" id="d2">2</div>
+          <span class="p-lbl">Design</span>
+        </div>
+        <div class="p-line" id="l2"></div>
+        <div class="p-node">
+          <div class="p-dot" id="d3">3</div>
+          <span class="p-lbl">Build</span>
+        </div>
+      </div>
+      <div class="p-msg" id="pMsg">Sending to Gemini…</div>
+    </div>
+
+  </div><!-- /body -->
+
+  <!-- Footer -->
+  <div class="footer">
+    <button class="gen-btn" id="generateBtn" onclick="generate()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnText">Generate design</span>
+    </button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">
+  <div class="t-dot"></div>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  let selectedWidth = 1440;
+  let selectedHeight = 900;
+
+  function selectSize(btn) {
+    document.querySelectorAll('.cv-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedWidth = parseInt(btn.dataset.w);
+    selectedHeight = parseInt(btn.dataset.h);
+  }
+
+  function updateChar() {
+    const val = document.getElementById('promptInput').value.length;
+    const el = document.getElementById('charCount');
+    el.textContent = val + ' / 500';
+    el.className = 'char-ct' + (val > 450 ? ' warn' : '');
+  }
+
+  function setPrompt(text) {
+    const ta = document.getElementById('promptInput');
+    ta.value = text;
+    ta.focus();
+    updateChar();
+  }
+
+  function handleKey(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') generate();
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.className = 'toast ' + type + ' show';
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function setStep(n, msg) {
+    const checkSvg = `<svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1.5 4L3 5.5L6.5 2" stroke="#22c55e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    for (let i = 1; i <= 3; i++) {
+      const dot = document.getElementById('d' + i);
+      if (i < n) { dot.className = 'p-dot done'; dot.innerHTML = checkSvg; }
+      else if (i === n) { dot.className = 'p-dot active'; dot.textContent = i; }
+      else { dot.className = 'p-dot'; dot.textContent = i; }
+      if (i <= 2) {
+        document.getElementById('l' + i).className = 'p-line' + (i < n ? ' done' : '');
+      }
+    }
+    if (msg) document.getElementById('pMsg').textContent = msg;
+  }
+
+  function setLoading(on) {
+    document.getElementById('generateBtn').disabled = on;
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btnText').textContent = on ? 'Generating…' : 'Generate design';
+    document.getElementById('progress').className = 'progress' + (on ? ' show' : '');
+  }
+
+  function generate() {
+    const prompt = document.getElementById('promptInput').value.trim();
+    if (!prompt) {
+      showToast('Enter a prompt first', 'error');
+      document.getElementById('promptInput').focus();
+      return;
+    }
+    setLoading(true);
+    setStep(1, 'Sending to Gemini…');
+    parent.postMessage({ pluginMessage: { type: 'generate-prompt', prompt, width: selectedWidth, height: selectedHeight } }, '*');
+  }
+
+  window.onmessage = (e) => {
+    const msg = e.data.pluginMessage;
+    if (!msg) return;
+    if (msg.type === 'status') {
+      setStep(msg.step, msg.text);
+    } else if (msg.type === 'success') {
+      setLoading(false);
+      showToast('Design created in Figma ✓', 'success');
+    } else if (msg.type === 'error') {
+      setLoading(false);
+      showToast(msg.message, 'error');
+    }
+  };
+</script>
+</body>
+</html>
